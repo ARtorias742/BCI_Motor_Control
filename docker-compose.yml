@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  # ─── BCI Motor Control ────────────────────────────────────────────────────
+  bci-motor-control:
+    build: .
+    image: bci-motor-control:latest
+    container_name: bci-motor-control
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./models:/models
+    command: bci-motor-control --headless
+    healthcheck:
+      test: ["CMD", "python", "-c", "import src; print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ─── MLflow Tracking (optional) ───────────────────────────────────────────
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.15.0
+    container_name: mlflow
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - mlflow-artifacts:/mlflow/artifacts
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlflow/mlflow.db
+
+volumes:
+  mlflow-artifacts:
