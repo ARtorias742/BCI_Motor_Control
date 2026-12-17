@@ -1,0 +1,124 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bci-motor-control"
+version = "0.1.0"
+description = "Brain-Computer Interface for motor imagery cursor control using EEG"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+dependencies = [
+    "mne==1.8.0",
+    "numpy==1.26.4",
+    "scipy==1.14.1",
+    "scikit-learn==1.5.2",
+    "pygame==2.6.0",
+    "pydantic==2.8.2",
+    "pydantic-settings==2.4.0",
+    "pyyaml==6.0.1",
+    "python-dotenv==1.0.1",
+    "click==8.1.7",
+    "loguru==0.7.2",
+]
+
+[project.optional-dependencies]
+hardware = ["openbci-python==0.13"]
+dvc = ["dvc[s3]==3.52.0"]
+tracking = ["mlflow==2.15.0", "wandb==0.17.6"]
+dev = [
+    "pytest==8.2.2",
+    "pytest-cov==5.0.0",
+    "pytest-mock==3.14.0",
+    "ruff==0.6.5",
+    "mypy==1.11.1",
+    "pre-commit==3.8.0",
+    "pip-audit==2.7.0",
+    "bandit==1.7.10",
+    "codespell==2.3.0",
+]
+
+[project.scripts]
+bci-motor-control = "src.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PL", "RUF", "T20", "PERF", "PTH", "TRY"]
+ignore = ["E501", "B008"]
+per-file-ignores = { "tests/*" = ["S101", "B011", "PLR2004"], "src/main.py" = ["T201"] }
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+show_error_codes = true
+pretty = true
+namespace_packages = true
+exclude = [".venv", "build", "dist", "models"]
+
+[[tool.mypy.overrides]]
+module = "mne.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "pygame.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "openbci.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "sklearn.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --strict-markers --strict-config -p no:warnings --cov=src --cov-report=term-missing --cov-fail-under=50"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "hardware: marks tests requiring OpenBCI hardware",
+    "integration: marks tests as integration tests",
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["tests/*", "*/__pycache__/*", "src/main.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "build", "dist", "models"]
+skips = ["B101", "B601"]
+
+[tool.codespell]
+skip = ["*.pkl", "*.joblib", "*.h5", ".git", ".venv", "htmlcov", "__pycache__", "build", "dist", "models"]
+ignore-words = ["OpenBCI", "pygame", "scikit"]
+
+[tool.pyright]
+reportMissingTypeStubs = false
+reportUnknownMemberType = false

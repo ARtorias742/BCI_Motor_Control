@@ -1,7 +1,33 @@
+# BCI Motor Control — Production Dependencies
+# Pinned versions for reproducibility. Update via: pip-tools compile requirements.in
+
+# Core scientific stack
 mne==1.8.0
 numpy==1.26.4
 scipy==1.14.1
 scikit-learn==1.5.2
+
+# Visualization
 pygame==2.6.0
-pyyaml==6.0.2
-openbci-python==0.13  # Optional, for OpenBCI hardware
+
+# Configuration & validation
+pydantic==2.8.2
+pydantic-settings==2.4.0
+pyyaml==6.0.1
+python-dotenv==1.0.1
+
+# CLI
+click==8.1.7
+
+# Logging
+loguru==0.7.2
+
+# Hardware (optional, install with: pip install .[hardware])
+# openbci-python==0.13
+
+# Data versioning (optional, install with: pip install .[dvc])
+# dvc[s3]==3.52.0
+
+# Experiment tracking (optional, install with: pip install .[tracking])
+# mlflow==2.15.0
+# wandb==0.17.6

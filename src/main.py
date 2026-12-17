@@ -1,54 +1,106 @@
-# src/main.py
-import yaml
-from acquire_data import EEGDataAcquisition
-from preprocess import EEGPreprocessor
-from feature_extraction import FeatureExtractor
-from classify import EEGClassifier
-from visualize import CursorVisualizer
+"""
+Main entry point for BCI Motor Control.
 
-def load_config(config_path='config/config.yaml'):
-    with open(config_path, 'r') as file:
-        return yaml.safe_load(file)
+Runs the real-time BCI loop: acquire → preprocess → extract → classify → visualize.
+"""
 
-def main():
+import sys
+from pathlib import Path
+
+import click
+
+from config import get_settings, reset_settings
+from src.acquire_data import EEGDataAcquisition
+from src.preprocess import EEGPreprocessor
+from src.feature_extraction import FeatureExtractor
+from src.classify import EEGClassifier
+from src.visualize import CursorVisualizer
+
+
+@click.command()
+@click.option("--config", "-c", default="config/config.yaml", help="Path to config file")
+@click.option("--headless/--no-headless", default=None, help="Run in headless mode (no display)")
+@click.option("--real-hardware/--simulated", default=False, help="Use real OpenBCI hardware")
+@click.option("--openbci-port", default=None, help="OpenBCI serial port")
+@click.option("--train/--no-train", default=False, help="Train model before running")
+def main(
+    config: str,
+    headless: Optional[bool],
+    real_hardware: bool,
+    openbci_port: Optional[str],
+    train: bool,
+) -> None:
+    """
+    Run the BCI Motor Control pipeline.
+
+    Args:
+        config: Path to config file
+        headless: Run in headless mode (no display)
+        real_hardware: Use real OpenBCI hardware instead of simulation
+        openbci_port: Serial port for OpenBCI board
+        train: Train model before running
+    """
     # Load configuration
-    config = load_config()
+    reset_settings()
+    s = get_settings()
+
+    # Override headless mode if specified
+    if headless is not None:
+        s.headless = headless
+
+    # Train model if requested
+    if train:
+        from src.train_classifier import train_model
+        train_model()
+        return
 
     # Initialize components
-    acquisition = EEGDataAcquisition(config, use_simulated=True)  # Set to False for real EEG
-    preprocessor = EEGPreprocessor(config)
-    extractor = FeatureExtractor(config)
-    classifier = EEGClassifier(config)
-    visualizer = CursorVisualizer(config)
+    acquisition = EEGDataAcquisition(
+        use_simulated=not real_hardware,
+        openbci_port=openbci_port or s.hardware.openbci_port,
+    )
+    preprocessor = EEGPreprocessor()
+    extractor = FeatureExtractor()
+    classifier = EEGClassifier()
+    visualizer = CursorVisualizer(headless=s.headless)
 
-    # Load or train classifier (for demo, assume pre-trained model or simulated labels)
-    # For real use, train with labeled EEG data: classifier.train(X_train, y_train)
-    classifier.load_model()  # Assumes a pre-trained model exists
+    # Load classifier model
+    try:
+        classifier.load_model()
+    except FileNotFoundError:
+        click.echo(f"Model not found at {classifier.get_model_path()}. Run with --train first.")
+        sys.exit(1)
 
-    # Main loop
+    click.echo("Starting BCI Motor Control loop...")
+    click.echo("Press Ctrl+C to stop")
+
     running = True
-    while running:
-        # Acquire EEG data
-        raw_data = acquisition.acquire()
+    try:
+        while running:
+            # Acquire EEG data
+            raw_data = acquisition.acquire()
 
-        # Preprocess
-        preprocessed_data = preprocessor.preprocess(raw_data)
+            # Preprocess
+            preprocessed_data = preprocessor.preprocess(raw_data)
 
-        # Extract features
-        features = extractor.extract_features(preprocessed_data)
+            # Extract features
+            features = extractor.extract_features(preprocessed_data)
 
-        # Classify (0: left, 1: right)
-        command = classifier.predict(features)
+            # Classify (0: left, 1: right)
+            command = classifier.predict(features)
 
-        # Update visualization
-        visualizer.update(command)
+            # Update visualization
+            visualizer.update(command)
 
-        # Check for quit event
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
+            # Check for quit event
+            running = visualizer.handle_events()
 
-    visualizer.quit()
+    except KeyboardInterrupt:
+        click.echo("\nInterrupted by user")
+    finally:
+        visualizer.quit()
+        click.echo("BCI Motor Control stopped")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

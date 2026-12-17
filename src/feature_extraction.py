@@ -1,23 +1,52 @@
-# src/feature_extraction.py
-import mne
+"""
+Feature Extraction module for BCI Motor Control.
+
+Extracts PSD features for each channel and frequency band using MNE.
+"""
+
 import numpy as np
 
-class FeatureExtractor:
-    def __init__(self, config):
-        self.sampling_rate = config['eeg']['sampling_rate']
-        self.freq_bands = config['feature_extraction']['freq_bands']
-        self.channels = config['eeg']['channels']
+from config import get_settings
 
-    def extract_features(self, data):
-        """Extract PSD features for each channel and frequency band."""
-        info = mne.create_info(ch_names=self.channels, sfreq=self.sampling_rate, ch_types='eeg')
-        raw = mne.io.RawArray(data, info)
+
+class FeatureExtractor:
+    """Extract PSD features for each channel and frequency band."""
+
+    def __init__(self):
+        """Initialize feature extractor with validated settings."""
+        s = get_settings()
+        self.sampling_rate = s.eeg.sampling_rate
+        self.freq_bands = s.feature_extraction.freq_bands
+        self.channels = s.eeg.channels
+
+    def extract_features(self, data: np.ndarray) -> np.ndarray:
+        """
+        Extract PSD features for each channel and frequency band.
+
+        Args:
+            data: Preprocessed EEG data of shape (n_channels, n_samples)
+
+        Returns:
+            Feature vector of shape (n_channels * n_bands,)
+        """
+        import mne.time_frequency
+
+        n_samples = data.shape[1]
+        # n_fft must be <= n_samples for psd_array_welch
+        n_fft = min(256, n_samples)
 
         features = []
         for band, (low, high) in self.freq_bands.items():
             # Compute PSD for the frequency band
-            psds, _ = mne.time_frequency.psd_welch(raw, fmin=low, fmax=high, n_fft=256)
-            # Average PSD across time for each channel
+            psds, _ = mne.time_frequency.psd_array_welch(
+                data,
+                sfreq=self.sampling_rate,
+                fmin=low,
+                fmax=high,
+                n_fft=n_fft,
+            )
+            # psds shape: (n_channels, n_freqs)
+            # Average PSD across frequencies for each channel
             psd_mean = psds.mean(axis=1)
             features.append(psd_mean)
 
