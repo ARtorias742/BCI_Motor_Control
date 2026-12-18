@@ -275,3 +275,15 @@ See [SECURITY.md](SECURITY.md) for vulnerability reporting.
 ## 📄 License
 
 GPL-3.0-or-later — see [LICENSE](LICENSE).
+
+---
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+## License
+
+GPL-3.0-or-later — see [LICENSE](LICENSE).
