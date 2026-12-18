@@ -81,3 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Vulnerability fixes
+
+## [1.0.0] — production baseline
+
+### Added
+- Production-grade baseline: CI, tests, docs, licensing, and containerization.
